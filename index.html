@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pharmacie — Hôpital de Bayakh</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- html5-qrcode pour le scanner caméra -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+
+<div class="overlay-mobile" id="overlay-mobile" onclick="fermerSidebarMobile()"></div>
+
+<!-- ══ Sidebar ══ -->
+<aside id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">
+      <div class="logo-icon">💊</div>
+      <div class="logo-text">
+        <strong>Pharmacie</strong>
+        <span>Hôpital de Bayakh</span>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Principal</div>
+    <button class="nav-item" data-page="dashboard" onclick="allerPage('dashboard')">
+      <span class="icon">📊</span> Tableau de bord
+    </button>
+    <div class="nav-section">Stock</div>
+    <button class="nav-item" data-page="medicaments" onclick="allerPage('medicaments')">
+      <span class="icon">💊</span> Médicaments
+    </button>
+    <button class="nav-item" data-page="entrees" onclick="allerPage('entrees')">
+      <span class="icon">📥</span> Entrées de stock
+    </button>
+    <div class="nav-section">Ventes</div>
+    <button class="nav-item" data-page="ventes" onclick="allerPage('ventes')">
+      <span class="icon">🛒</span> Ventes
+    </button>
+    <div class="nav-section">Rapports</div>
+    <button class="nav-item" data-page="historique" onclick="allerPage('historique')">
+      <span class="icon">📋</span> Historique
+      <span class="badge" id="badge-alertes" style="display:none">0</span>
+    </button>
+    <button class="nav-item" data-page="bilan" onclick="allerPage('bilan')">
+      <span class="icon">📈</span> Bilan mensuel
+    </button>
+  </nav>
+  <div class="sidebar-footer">Pharmacie Bayakh &copy; 2025</div>
+</aside>
+
+<!-- ══ Main ══ -->
+<div id="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="btn-menu-mobile" onclick="toggleSidebarMobile()">☰</button>
+      <span class="topbar-title" id="topbar-titre">Tableau de bord</span>
+    </div>
+    <div class="topbar-right">
+      <span id="topbar-date" style="font-size:.82rem;color:var(--gris-texte)"></span>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon vert">📦</div>
+          <div class="stat-body">
+            <div class="stat-value" id="stat-stock-total">—</div>
+            <div class="stat-label">Unités en stock</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon bleu">💊</div>
+          <div class="stat-body">
+            <div class="stat-value" id="stat-nb-meds">—</div>
+            <div class="stat-label">Médicaments référencés</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon vert">💰</div>
+          <div class="stat-body">
+            <div class="stat-value" id="stat-ventes-mois">—</div>
+            <div class="stat-label">Ventes ce mois</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon orange">📉</div>
+          <div class="stat-body">
+            <div class="stat-value" id="stat-stock-faible">—</div>
+            <div class="stat-label">Stocks faibles</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon rouge">⛔</div>
+          <div class="stat-body">
+            <div class="stat-value" id="stat-expires">—</div>
+            <div class="stat-label">Médicaments expirés</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🔔 Alertes</span>
+          <button class="btn btn-secondary btn-sm" style="width:auto" onclick="chargerDashboard()">🔄 Actualiser</button>
+        </div>
+        <div class="card-body">
+          <div class="alertes-grid" id="dash-alertes">
+            <div class="empty-state"><p>Chargement…</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px" class="deux-cols">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🛒 Dernières ventes</span>
+            <button class="btn btn-secondary btn-sm" style="width:auto" onclick="allerPage('ventes')">Voir tout →</button>
+          </div>
+          <div id="dash-dernieres-ventes"><div class="empty-state"><p>Chargement…</p></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📥 Dernières entrées</span>
+            <button class="btn btn-secondary btn-sm" style="width:auto" onclick="allerPage('entrees')">Voir tout →</button>
+          </div>
+          <div id="dash-dernieres-entrees"><div class="empty-state"><p>Chargement…</p></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ MÉDICAMENTS ══ -->
+    <div class="page" id="page-medicaments">
+      <div class="card">
+        <div class="card-header">
+          <div class="search-bar">
+            <span class="search-icon">🔍</span>
+            <input type="text" placeholder="Rechercher un médicament…" oninput="rechercherMeds(this.value)">
+          </div>
+          <button class="btn btn-primary" onclick="ouvrirAjoutMed()">＋ Ajouter médicament</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nom</th><th>Dosage</th><th>Catégorie</th><th>Prix</th>
+                <th>Quantité</th><th>Statut</th><th>Expiration</th><th>Code-barres</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="meds-tbody">
+              <tr><td colspan="9"><div class="empty-state"><p>Chargement…</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ENTRÉES ══ -->
+    <div class="page" id="page-entrees">
+      <div class="card">
+        <div class="card-header">
+          <div class="filtres">
+            <span style="font-size:.85rem;font-weight:600">Filtrer par :</span>
+            <select id="entrees-mois" onchange="chargerPageEntrees()"></select>
+            <select id="entrees-annee" onchange="chargerPageEntrees()"></select>
+          </div>
+          <button class="btn btn-primary" onclick="ouvrirAjoutEntree()">＋ Enregistrer entrée</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Médicament</th><th>Quantité reçue</th><th>Prix achat/unité</th>
+                <th>Fournisseur</th><th>Notes</th><th>Date</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="entrees-tbody">
+              <tr><td colspan="7"><div class="empty-state"><p>Chargement…</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ VENTES ══ -->
+    <div class="page" id="page-ventes">
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+            <div class="filtres">
+              <span style="font-size:.85rem;font-weight:600">Filtrer par :</span>
+              <select id="ventes-mois" onchange="chargerPageVentes()"></select>
+              <select id="ventes-annee" onchange="chargerPageVentes()"></select>
+            </div>
+            <div style="display:flex;gap:12px;align-items:center">
+              <span id="ventes-nb-periode" style="font-size:.82rem;color:var(--gris-texte)"></span>
+              <span id="ventes-total-periode" style="font-size:.95rem;font-weight:700;color:var(--vert)"></span>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="ouvrirAjoutVente()">＋ Nouvelle vente</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Médicament</th><th>Client</th><th>Quantité</th>
+                <th>Prix unitaire</th><th>Total</th><th>Date</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ventes-tbody">
+              <tr><td colspan="7"><div class="empty-state"><p>Chargement…</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ HISTORIQUE ══ -->
+    <div class="page" id="page-historique">
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header">
+          <span class="card-title">🛒 Historique complet des ventes</span>
+          <button class="btn btn-secondary btn-sm" style="width:auto" onclick="chargerHistorique()">🔄 Actualiser</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Médicament</th><th>Client</th><th>Quantité</th><th>Total</th><th>Actions</th></tr></thead>
+            <tbody id="histo-ventes-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📥 Historique complet des entrées</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Médicament</th><th>Fournisseur</th><th>Quantité</th><th>Prix achat</th><th>Actions</th></tr></thead>
+            <tbody id="histo-entrees-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ BILAN ══ -->
+    <div class="page" id="page-bilan">
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header">
+          <div class="filtres">
+            <span style="font-size:.85rem;font-weight:600">Période :</span>
+            <select id="bilan-mois" onchange="chargerPageBilan()"></select>
+            <select id="bilan-annee" onchange="chargerPageBilan()"></select>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="chargerPageBilan()">🔄 Calculer</button>
+        </div>
+      </div>
+      <div id="bilan-content"><div class="empty-state"><p>Chargement…</p></div></div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+
+<!-- ══════════════════════════════════════════════
+     MODALES
+══════════════════════════════════════════════ -->
+
+<!-- ── Modale médicament ── -->
+<div class="modal-overlay" id="modal-med">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-med-titre">Ajouter un médicament</h3>
+      <button class="btn-close" onclick="fermerModal('modal-med')">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="form-med" onsubmit="event.preventDefault(); sauvegarderMed()">
+        <input type="hidden" id="med-id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="med-nom">Nom du médicament *</label>
+            <input type="text" id="med-nom" placeholder="Ex: Paracétamol" required>
+          </div>
+          <div class="form-group">
+            <label for="med-dosage">Dosage *</label>
+            <input type="text" id="med-dosage" placeholder="Ex: 500mg" required>
+          </div>
+          <div class="form-group">
+            <label for="med-categorie">Catégorie</label>
+            <input type="text" id="med-categorie" placeholder="Ex: Antibiotique" list="liste-categories">
+            <datalist id="liste-categories">
+              <option value="Analgésique"><option value="Antibiotique">
+              <option value="Anti-inflammatoire"><option value="Antipaludéen">
+              <option value="Antifongique"><option value="Gastro-entérologie">
+              <option value="Cardio-vasculaire"><option value="Dermatologie">
+              <option value="Vitamines &amp; Suppléments">
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label for="med-prix">Prix de vente (FCFA) *</label>
+            <input type="number" id="med-prix" placeholder="Ex: 250" min="0" step="1" required>
+          </div>
+          <div class="form-group">
+            <label for="med-quantite">Quantité en stock *</label>
+            <input type="number" id="med-quantite" placeholder="Ex: 100" min="0" required>
+          </div>
+          <div class="form-group">
+            <label for="med-seuil">Seuil d'alerte</label>
+            <input type="number" id="med-seuil" placeholder="10" min="1" value="10">
+            <span class="form-hint">Alerte quand stock ≤ ce seuil</span>
+          </div>
+          <div class="form-group">
+            <label for="med-expiration">Date d'expiration</label>
+            <input type="date" id="med-expiration">
+          </div>
+          <div class="form-group">
+            <label for="med-code-barres">Code-barres</label>
+            <input type="text" id="med-code-barres" placeholder="Ex: 3401560852745"
+              style="font-family:monospace;letter-spacing:.05em">
+            <span class="form-hint">EAN-13, Code128, QR… (optionnel)</span>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="fermerModal('modal-med')">Annuler</button>
+      <button class="btn btn-primary" id="btn-sauvegarder-med" onclick="sauvegarderMed()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modale entrée stock (avec scanner) ── -->
+<div class="modal-overlay" id="modal-entree">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>📥 Enregistrer une entrée de stock</h3>
+      <button class="btn-close" onclick="fermerModal('modal-entree'); desactiverScannerUSB(); arreterScannerCamera();">×</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- Zone scanner -->
+      <div class="scanner-zone">
+        <div class="scanner-zone-header">
+          <div class="scanner-zone-titre">
+            📦 Scanner le médicament
+            <span class="badge-usb">USB actif</span>
+          </div>
+          <div class="scanner-btns">
+            <button class="btn btn-secondary btn-sm" id="btn-camera-entree"
+              onclick="lancerCameraEntree()">📷 Caméra</button>
+          </div>
+        </div>
+
+        <!-- Caméra -->
+        <div class="camera-zone" id="entree-camera-zone">
+          <div id="entree-camera-reader"></div>
+        </div>
+
+        <!-- Saisie manuelle du code -->
+        <div class="scan-input-wrap" style="margin-top:8px">
+          <input type="text" id="entree-code-scan" placeholder="Ou tapez / collez le code-barres…"
+            style="font-family:monospace"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();traiterCodeScan(this.value,'manuel','entree')}">
+          <button class="btn btn-secondary btn-sm btn-scan-valider"
+            onclick="traiterCodeScan(document.getElementById('entree-code-scan').value,'manuel','entree')">
+            Rechercher
+          </button>
+        </div>
+
+        <!-- Résultat scan -->
+        <div class="scan-info" id="entree-scan-info"></div>
+      </div>
+
+      <!-- Formulaire normal -->
+      <form id="form-entree" onsubmit="event.preventDefault(); sauvegarderEntree()">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="entree-med">Médicament * <span style="font-weight:400;color:var(--gris-texte)">(sélection manuelle possible)</span></label>
+            <select id="entree-med" required>
+              <option value="">— Choisir —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="entree-qte">Quantité reçue *</label>
+            <input type="number" id="entree-qte" placeholder="Ex: 50" min="1" required>
+          </div>
+          <div class="form-group">
+            <label for="entree-prix">Prix d'achat/unité (FCFA)</label>
+            <input type="number" id="entree-prix" placeholder="Ex: 120" min="0" step="1">
+          </div>
+          <div class="form-group">
+            <label for="entree-fourn">Fournisseur</label>
+            <input type="text" id="entree-fourn" placeholder="Ex: CAMEG, Sodipharm…">
+          </div>
+          <div class="form-group">
+            <label for="entree-date">Date de réception</label>
+            <input type="datetime-local" id="entree-date">
+          </div>
+          <div class="form-group full">
+            <label for="entree-notes">Notes</label>
+            <textarea id="entree-notes" rows="2" placeholder="Observations, numéro de lot…"></textarea>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary"
+        onclick="fermerModal('modal-entree'); desactiverScannerUSB(); arreterScannerCamera();">Annuler</button>
+      <button class="btn btn-primary" id="btn-sauvegarder-entree" onclick="sauvegarderEntree()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modale vente (avec scanner) ── -->
+<div class="modal-overlay" id="modal-vente">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🛒 Enregistrer une vente</h3>
+      <button class="btn-close" onclick="fermerModal('modal-vente'); desactiverScannerUSB(); arreterScannerCamera();">×</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- Zone scanner -->
+      <div class="scanner-zone">
+        <div class="scanner-zone-header">
+          <div class="scanner-zone-titre">
+            🔍 Scanner le médicament
+            <span class="badge-usb">USB actif</span>
+          </div>
+          <div class="scanner-btns">
+            <button class="btn btn-secondary btn-sm" id="btn-camera-vente"
+              onclick="lancerCameraVente()">📷 Caméra</button>
+          </div>
+        </div>
+
+        <!-- Caméra -->
+        <div class="camera-zone" id="vente-camera-zone">
+          <div id="vente-camera-reader"></div>
+        </div>
+
+        <!-- Saisie manuelle du code -->
+        <div class="scan-input-wrap" style="margin-top:8px">
+          <input type="text" id="vente-code-scan" placeholder="Ou tapez / collez le code-barres…"
+            style="font-family:monospace"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();traiterCodeScan(this.value,'manuel','vente')}">
+          <button class="btn btn-secondary btn-sm btn-scan-valider"
+            onclick="traiterCodeScan(document.getElementById('vente-code-scan').value,'manuel','vente')">
+            Rechercher
+          </button>
+        </div>
+
+        <!-- Résultat scan -->
+        <div class="scan-info" id="vente-scan-info"></div>
+      </div>
+
+      <!-- Formulaire normal -->
+      <form id="form-vente" onsubmit="event.preventDefault(); sauvegarderVente()">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="vente-med">Médicament * <span style="font-weight:400;color:var(--gris-texte)">(sélection manuelle possible)</span></label>
+            <select id="vente-med" required>
+              <option value="">— Choisir —</option>
+            </select>
+            <span class="form-hint text-gris" id="vente-stock-info"></span>
+          </div>
+          <div class="form-group">
+            <label for="vente-qte">Quantité vendue *</label>
+            <input type="number" id="vente-qte" placeholder="Ex: 2" min="1" required
+              oninput="calculerTotalVente()">
+          </div>
+          <div class="form-group">
+            <label for="vente-prix">Prix unitaire (FCFA) *</label>
+            <input type="number" id="vente-prix" placeholder="Ex: 250" min="0" step="1" required
+              oninput="calculerTotalVente()">
+          </div>
+          <div class="form-group full">
+            <div style="background:var(--vert-clair);border-radius:8px;padding:10px 14px;
+              display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:.85rem;color:var(--gris-texte)">Total à payer :</span>
+              <span id="vente-total-preview" style="font-size:1.2rem;font-weight:800;color:var(--vert-sombre)">—</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="vente-client">Nom du client</label>
+            <input type="text" id="vente-client" placeholder="Optionnel">
+          </div>
+          <div class="form-group">
+            <label for="vente-date">Date &amp; heure</label>
+            <input type="datetime-local" id="vente-date">
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary"
+        onclick="fermerModal('modal-vente'); desactiverScannerUSB(); arreterScannerCamera();">Annuler</button>
+      <button class="btn btn-primary" id="btn-sauvegarder-vente" onclick="sauvegarderVente()">Enregistrer la vente</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- ══ Scripts ══ -->
+<script src="js/api.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/scanner.js"></script>
+<script src="js/pages/dashboard.js"></script>
+<script src="js/pages/medicaments.js"></script>
+<script src="js/pages/entrees.js"></script>
+<script src="js/pages/ventes.js"></script>
+<script src="js/pages/bilan.js"></script>
+<script src="js/app.js"></script>
+<script>
+  document.getElementById("topbar-date").textContent =
+    new Date().toLocaleDateString("fr-SN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+
+  // Désactiver scanner quand on clique en dehors des modales
+  document.querySelectorAll(".modal-overlay").forEach(m => {
+    m.addEventListener("click", e => {
+      if (e.target === m) { desactiverScannerUSB(); arreterScannerCamera(); }
+    });
+  });
+
+  // Responsive 2 colonnes → 1 sur mobile
+  const s = document.createElement("style");
+  s.textContent = `@media(max-width:700px){.deux-cols{grid-template-columns:1fr!important}}`;
+  document.head.appendChild(s);
+</script>
+</body>
+</html>
